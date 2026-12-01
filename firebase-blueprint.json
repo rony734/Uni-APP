@@ -1,0 +1,509 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private resident profile and PII isolated to owner and admins",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "gender": { "type": "string", "enum": ["UNSPECIFIED", "MALE", "FEMALE", "OTHER"] },
+        "dob": { "type": "string" },
+        "wardNumber": { "type": "integer" },
+        "villageName": { "type": "string" },
+        "address": { "type": "string" },
+        "bio": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "verificationStatus": { "type": "string", "enum": ["NOT_SUBMITTED", "PENDING", "APPROVED", "REJECTED", "RESUBMISSION_REQUIRED"] },
+        "verifiedResident": { "type": "boolean" },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "SUSPENDED", "BANNED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "email", "wardNumber", "verificationStatus", "verifiedResident", "accountStatus", "createdAt", "updatedAt"]
+    },
+    "UserBadge": {
+      "title": "UserBadge",
+      "description": "Public non-PII community badge card",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "wardNumber": { "type": "integer" },
+        "villageName": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "verifiedResident": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "wardNumber", "verifiedResident", "updatedAt"]
+    },
+    "AdminAccount": {
+      "title": "AdminAccount",
+      "description": "Role-based administrator account appointed exclusively by Super Admin / Owner",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["GENERAL_ADMIN", "CONTENT_MODERATOR", "VERIFICATION_MANAGER", "MARRIAGE_MANAGER", "MARKETPLACE_MANAGER", "JOB_EDUCATION_MANAGER", "EMERGENCY_MANAGER", "INFO_MANAGER"] },
+        "permissions": { "type": "array" },
+        "active": { "type": "boolean" },
+        "assignedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminUid", "email", "displayName", "role", "permissions", "active", "assignedBy", "createdAt", "updatedAt"]
+    },
+    "ResidentVerification": {
+      "title": "ResidentVerification",
+      "description": "Private resident verification submission for 6 No. Trilochonpur Union",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "wardNumber": { "type": "integer" },
+        "villageName": { "type": "string" },
+        "addressDetails": { "type": "string" },
+        "identityReference": { "type": "string" },
+        "note": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "RESUBMISSION_REQUIRED"] },
+        "reviewNote": { "type": "string" },
+        "reviewedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "wardNumber", "villageName", "addressDetails", "identityReference", "status", "createdAt", "updatedAt"]
+    },
+    "Ward": {
+      "title": "Ward",
+      "description": "Configurable Ward (1 to 9) in 6 No. Trilochonpur Union",
+      "type": "object",
+      "properties": {
+        "wardNumber": { "type": "integer" },
+        "nameBn": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["wardNumber", "nameBn", "nameEn", "active", "updatedAt"]
+    },
+    "Village": {
+      "title": "Village",
+      "description": "Configurable Village under a Ward",
+      "type": "object",
+      "properties": {
+        "wardNumber": { "type": "integer" },
+        "nameBn": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "description": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["wardNumber", "nameBn", "nameEn", "active", "createdAt", "updatedAt"]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Owner-configurable platform settings and category moderation policy",
+      "type": "object",
+      "properties": {
+        "appTitleBn": { "type": "string" },
+        "appTitleEn": { "type": "string" },
+        "aboutTextBn": { "type": "string" },
+        "aboutTextEn": { "type": "string" },
+        "contactEmail": { "type": "string" },
+        "contactPhone": { "type": "string" },
+        "directPublishCategories": { "type": "array" },
+        "approvalRequiredCategories": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appTitleBn", "appTitleEn", "directPublishCategories", "approvalRequiredCategories", "updatedAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Local community feed post",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorVerified": { "type": "boolean" },
+        "authorWard": { "type": "integer" },
+        "category": { "type": "string", "enum": ["GENERAL", "GREETINGS", "DISCUSSION", "LOST_FOUND", "BLOOD_EMERGENCY", "EVENT", "JOB_AD", "BUSINESS_AD", "DONATION_REQUEST", "PROPERTY_NOTICE"] },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "wardNumber": { "type": "integer" },
+        "villageName": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["DRAFT", "PENDING", "PUBLISHED", "REJECTED", "HIDDEN", "ARCHIVED"] },
+        "likesCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "moderationNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "authorVerified", "authorWard", "category", "content", "wardNumber", "status", "likesCount", "commentsCount", "createdAt", "updatedAt"]
+    },
+    "PostLike": {
+      "title": "PostLike",
+      "description": "Atomic like marker on a post",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "Comment or reply on a community post",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "postStatus": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorVerified": { "type": "boolean" },
+        "parentCommentId": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "postStatus", "authorId", "authorName", "authorVerified", "content", "createdAt"]
+    },
+    "SavedPost": {
+      "title": "SavedPost",
+      "description": "User saved post reference",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "title": { "type": "string" },
+        "authorName": { "type": "string" },
+        "category": { "type": "string" },
+        "savedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorName", "category", "savedAt"]
+    },
+    "BlockedUser": {
+      "title": "BlockedUser",
+      "description": "User block list entry",
+      "type": "object",
+      "properties": {
+        "blockedUid": { "type": "string" },
+        "blockedName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["blockedUid", "blockedName", "createdAt"]
+    },
+    "MarriageProfile": {
+      "title": "MarriageProfile",
+      "description": "Matrimonial profile summary without public PII",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "profileType": { "type": "string", "enum": ["BRIDE", "GROOM"] },
+        "displayName": { "type": "string" },
+        "age": { "type": "integer" },
+        "height": { "type": "string" },
+        "education": { "type": "string" },
+        "occupation": { "type": "string" },
+        "maritalStatus": { "type": "string" },
+        "religion": { "type": "string" },
+        "wardNumber": { "type": "integer" },
+        "villageName": { "type": "string" },
+        "about": { "type": "string" },
+        "partnerPreferences": { "type": "string" },
+        "contactPreference": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "ARCHIVED"] },
+        "moderationNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "profileType", "displayName", "age", "education", "occupation", "maritalStatus", "wardNumber", "villageName", "about", "status", "createdAt", "updatedAt"]
+    },
+    "MarriageRequest": {
+      "title": "MarriageRequest",
+      "description": "Consent-based contact request for a matrimonial profile",
+      "type": "object",
+      "properties": {
+        "profileId": { "type": "string" },
+        "profileDisplayName": { "type": "string" },
+        "profileOwnerId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "message": { "type": "string" },
+        "senderContactInfo": { "type": "string" },
+        "ownerContactReply": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "REJECTED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["profileId", "profileDisplayName", "profileOwnerId", "senderId", "senderName", "message", "status", "createdAt", "updatedAt"]
+    },
+    "MarketplaceListing": {
+      "title": "MarketplaceListing",
+      "description": "Local marketplace buy/sell/rental listing",
+      "type": "object",
+      "properties": {
+        "sellerId": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "sellerVerified": { "type": "boolean" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "priceBdt": { "type": "integer" },
+        "wardNumber": { "type": "integer" },
+        "villageName": { "type": "string" },
+        "contactNote": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "SOLD", "HIDDEN"] },
+        "moderationNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sellerId", "sellerName", "sellerVerified", "title", "description", "category", "priceBdt", "wardNumber", "status", "createdAt", "updatedAt"]
+    },
+    "BloodDonor": {
+      "title": "BloodDonor",
+      "description": "Voluntary blood donor profile with explicit contact consent",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "bloodGroup": { "type": "string", "enum": ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"] },
+        "wardNumber": { "type": "integer" },
+        "villageName": { "type": "string" },
+        "lastDonationDate": { "type": "string" },
+        "available": { "type": "boolean" },
+        "listed": { "type": "boolean" },
+        "consentToShareContact": { "type": "boolean" },
+        "contactPhone": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "bloodGroup", "wardNumber", "available", "listed", "consentToShareContact", "updatedAt"]
+    },
+    "BloodRequest": {
+      "title": "BloodRequest",
+      "description": "Emergency blood request post",
+      "type": "object",
+      "properties": {
+        "requesterId": { "type": "string" },
+        "requesterName": { "type": "string" },
+        "patientName": { "type": "string" },
+        "bloodGroup": { "type": "string", "enum": ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"] },
+        "unitsNeeded": { "type": "integer" },
+        "hospitalOrLocation": { "type": "string" },
+        "wardNumber": { "type": "integer" },
+        "contactPhone": { "type": "string" },
+        "urgency": { "type": "string", "enum": ["CRITICAL", "URGENT", "NORMAL"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "FULFILLED", "CANCELLED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["requesterId", "requesterName", "patientName", "bloodGroup", "unitsNeeded", "hospitalOrLocation", "wardNumber", "contactPhone", "urgency", "status", "createdAt", "updatedAt"]
+    },
+    "JobPost": {
+      "title": "JobPost",
+      "description": "Job circular managed by authorized Job & Education administrators",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "title": { "type": "string" },
+        "organization": { "type": "string" },
+        "jobType": { "type": "string", "enum": ["LOCAL", "PRIVATE", "GOVERNMENT", "PART_TIME", "FULL_TIME", "TEMPORARY"] },
+        "location": { "type": "string" },
+        "salaryOrNote": { "type": "string" },
+        "applicationInfo": { "type": "string" },
+        "contactInfo": { "type": "string" },
+        "expiryDate": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "title", "organization", "jobType", "location", "applicationInfo", "active", "createdAt", "updatedAt"]
+    },
+    "EducationNotice": {
+      "title": "EducationNotice",
+      "description": "Education, tuition, scholarship, or exam notice",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "category": { "type": "string", "enum": ["INSTITUTION_INFO", "NOTICE", "TUITION", "SCHOLARSHIP", "ADMISSION", "EXAM_RESULT", "SKILL_DEV"] },
+        "title": { "type": "string" },
+        "details": { "type": "string" },
+        "wardNumber": { "type": "integer" },
+        "contactInfo": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "category", "title", "details", "active", "createdAt", "updatedAt"]
+    },
+    "EmergencyContact": {
+      "title": "EmergencyContact",
+      "description": "Emergency service contact entry",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "serviceType": { "type": "string", "enum": ["AMBULANCE", "HOSPITAL", "CLINIC", "DOCTOR", "PHARMACY", "BLOOD_BANK", "FIRE_DISASTER", "HELPLINE"] },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "wardNumber": { "type": "integer" },
+        "officialSourceNote": { "type": "string" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "serviceType", "name", "phone", "active", "updatedAt"]
+    },
+    "LocalDirectoryEntry": {
+      "title": "LocalDirectoryEntry",
+      "description": "Local institution, business, or agriculture resource",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "domain": { "type": "string", "enum": ["INSTITUTION", "BUSINESS", "AGRICULTURE"] },
+        "subCategory": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "wardNumber": { "type": "integer" },
+        "villageName": { "type": "string" },
+        "contactPhone": { "type": "string" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "domain", "subCategory", "name", "description", "active", "updatedAt"]
+    },
+    "CommunityNotice": {
+      "title": "CommunityNotice",
+      "description": "Community notice, event, or announcement",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "noticeType": { "type": "string", "enum": ["ANNOUNCEMENT", "EVENT", "AWARENESS", "HELP", "IMPORTANT"] },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "wardNumber": { "type": "integer" },
+        "eventDate": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "noticeType", "title", "body", "pinned", "active", "createdAt", "updatedAt"]
+    },
+    "ContentReport": {
+      "title": "ContentReport",
+      "description": "User-submitted moderation report",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["POST", "MARRIAGE", "MARKETPLACE", "DONOR", "USER"] },
+        "targetId": { "type": "string" },
+        "reason": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "RESOLVED", "DISMISSED"] },
+        "resolvedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "targetType", "targetId", "reason", "status", "createdAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "In-app notification and targeted broadcast alert",
+      "type": "object",
+      "properties": {
+        "recipientId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "type": { "type": "string", "enum": ["COMMENT", "REACTION", "POST_APPROVED", "POST_REJECTED", "MARRIAGE_REQUEST", "MARKETPLACE", "JOB", "ANNOUNCEMENT", "EMERGENCY", "VERIFICATION"] },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "read": { "type": "boolean" },
+        "targetRoute": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientId", "senderId", "type", "title", "message", "read", "createdAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable admin action audit trail",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "targetCollection": { "type": "string" },
+        "targetId": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "targetCollection", "targetId", "createdAt"]
+    },
+    "AccountDeletionRequest": {
+      "title": "AccountDeletionRequest",
+      "description": "User account deletion request",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "reason": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "PROCESSED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "reason", "status", "createdAt"]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "Confidential complaint and corruption report about a shop, government organization, or government employee with optional photo/document attachment",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["SHOP", "GOVT_ORG", "GOVT_EMPLOYEE"] },
+        "targetName": { "type": "string" },
+        "departmentOrCategory": { "type": "string" },
+        "wardNumber": { "type": "integer" },
+        "locationDetails": { "type": "string" },
+        "subject": { "type": "string" },
+        "description": { "type": "string" },
+        "corruptionRelated": { "type": "boolean" },
+        "attachmentName": { "type": "string" },
+        "attachmentMimeType": { "type": "string" },
+        "attachmentDataBase64": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUBMITTED", "UNDER_REVIEW", "RESOLVED", "DISMISSED"] },
+        "adminResponse": { "type": "string" },
+        "reviewedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "targetType", "targetName", "wardNumber", "subject", "description", "corruptionRelated", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Private user profiles" },
+    "/users/{userId}/saved_posts/{postId}": { "schema": { "$ref": "#/entities/SavedPost" }, "description": "User saved posts" },
+    "/users/{userId}/blocked_users/{blockedUid}": { "schema": { "$ref": "#/entities/BlockedUser" }, "description": "User block list" },
+    "/user_badges/{userId}": { "schema": { "$ref": "#/entities/UserBadge" }, "description": "Public resident badge summaries" },
+    "/admins/{adminUid}": { "schema": { "$ref": "#/entities/AdminAccount" }, "description": "Appointed role-based administrators" },
+    "/resident_verifications/{userId}": { "schema": { "$ref": "#/entities/ResidentVerification" }, "description": "Private resident verification requests" },
+    "/wards/{wardId}": { "schema": { "$ref": "#/entities/Ward" }, "description": "Configurable wards 1-9" },
+    "/villages/{villageId}": { "schema": { "$ref": "#/entities/Village" }, "description": "Configurable villages" },
+    "/platform_settings/{settingId}": { "schema": { "$ref": "#/entities/PlatformSettings" }, "description": "Platform configuration" },
+    "/posts/{postId}": { "schema": { "$ref": "#/entities/CommunityPost" }, "description": "Community feed posts" },
+    "/posts/{postId}/likes/{userId}": { "schema": { "$ref": "#/entities/PostLike" }, "description": "Post likes" },
+    "/posts/{postId}/comments/{commentId}": { "schema": { "$ref": "#/entities/PostComment" }, "description": "Post comments and replies" },
+    "/marriage_profiles/{profileId}": { "schema": { "$ref": "#/entities/MarriageProfile" }, "description": "Approved & pending matrimonial profiles" },
+    "/marriage_requests/{requestId}": { "schema": { "$ref": "#/entities/MarriageRequest" }, "description": "Private consent-based marriage contact requests" },
+    "/marketplace_listings/{listingId}": { "schema": { "$ref": "#/entities/MarketplaceListing" }, "description": "Local marketplace listings" },
+    "/blood_donors/{userId}": { "schema": { "$ref": "#/entities/BloodDonor" }, "description": "Voluntary blood donor directory" },
+    "/blood_requests/{requestId}": { "schema": { "$ref": "#/entities/BloodRequest" }, "description": "Emergency blood requests" },
+    "/job_posts/{jobId}": { "schema": { "$ref": "#/entities/JobPost" }, "description": "Job circulars" },
+    "/education_notices/{noticeId}": { "schema": { "$ref": "#/entities/EducationNotice" }, "description": "Education notices and resources" },
+    "/emergency_contacts/{contactId}": { "schema": { "$ref": "#/entities/EmergencyContact" }, "description": "Emergency service numbers" },
+    "/local_directory/{entryId}": { "schema": { "$ref": "#/entities/LocalDirectoryEntry" }, "description": "Institutions, businesses, agriculture directory" },
+    "/community_notices/{noticeId}": { "schema": { "$ref": "#/entities/CommunityNotice" }, "description": "Community announcements and events" },
+    "/reports/{reportId}": { "schema": { "$ref": "#/entities/ContentReport" }, "description": "Moderation reports" },
+    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/AppNotification" }, "description": "User and broadcast notifications" },
+    "/admin_audit_logs/{logId}": { "schema": { "$ref": "#/entities/AdminAuditLog" }, "description": "Immutable admin audit log" },
+    "/account_deletion_requests/{reqId}": { "schema": { "$ref": "#/entities/AccountDeletionRequest" }, "description": "Account deletion requests" },
+    "/complaints/{complaintId}": { "schema": { "$ref": "#/entities/Complaint" }, "description": "Confidential complaints and corruption reports" }
+  }
+}

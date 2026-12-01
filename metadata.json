@@ -1,0 +1,6 @@
+{
+  "name": "Trilochonpur Union",
+  "description": "Private digital community platform for 6 No. Trilochonpur Union residents featuring community feed, local services, blood donors, marketplace, jobs, matrimonial, and admin moderation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
