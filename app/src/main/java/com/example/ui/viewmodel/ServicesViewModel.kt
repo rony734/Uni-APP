@@ -248,41 +248,69 @@ class ServicesViewModel(
         }
     }
 
-    fun createEducationNotice(category: String, title: String, details: String, wardNumber: Int, contactInfo: String) {
+    fun createEducationNotice(
+        category: String,
+        title: String,
+        details: String,
+        wardNumber: Int,
+        contactInfo: String,
+        authorName: String = "",
+        subjectOrClass: String = "",
+        scheduleOrFee: String = ""
+    ) {
         viewModelScope.launch {
-            repo.createEducationNotice(category, title, details, wardNumber, contactInfo)
-                .onSuccess { _events.tryEmit("Education notice published") }
+            repo.createEducationNotice(category, title, details, wardNumber, contactInfo, authorName, subjectOrClass, scheduleOrFee)
+                .onSuccess { _events.tryEmit("Published successfully") }
                 .onFailure { _events.tryEmit(it.localizedMessage ?: "Failed to publish") }
         }
     }
 
-    fun updateEducationNotice(noticeId: String, category: String, title: String, details: String, wardNumber: Int, contactInfo: String) {
+    fun updateEducationNotice(
+        noticeId: String,
+        category: String,
+        title: String,
+        details: String,
+        wardNumber: Int,
+        contactInfo: String,
+        subjectOrClass: String = "",
+        scheduleOrFee: String = ""
+    ) {
         viewModelScope.launch {
-            repo.updateEducationNotice(noticeId, category, title, details, wardNumber, contactInfo)
-                .onSuccess { _events.tryEmit("Education notice updated") }
+            repo.updateEducationNotice(noticeId, category, title, details, wardNumber, contactInfo, subjectOrClass, scheduleOrFee)
+                .onSuccess { _events.tryEmit("Updated successfully") }
                 .onFailure { _events.tryEmit(it.localizedMessage ?: "Failed to update") }
+        }
+    }
+
+    fun markEducationTuitionFulfilled(noticeId: String, fulfilled: Boolean = true) {
+        viewModelScope.launch {
+            repo.markEducationTuitionFulfilled(noticeId, fulfilled)
+                .onSuccess {
+                    _events.tryEmit(if (fulfilled) "Marked as matched / got tutor or tuition" else "Reopened post")
+                }
+                .onFailure { _events.tryEmit(it.localizedMessage ?: "Failed to update status") }
         }
     }
 
     fun deleteEducationNotice(noticeId: String) {
         viewModelScope.launch {
             repo.deleteEducationNotice(noticeId)
-                .onSuccess { _events.tryEmit("Education notice deleted") }
+                .onSuccess { _events.tryEmit("Deleted successfully") }
                 .onFailure { _events.tryEmit(it.localizedMessage ?: "Failed to delete") }
         }
     }
 
-    fun createEmergencyContact(serviceType: String, name: String, phone: String, address: String, wardNumber: Int, officialSourceNote: String) {
+    fun createEmergencyContact(serviceType: String, name: String, profession: String, phone: String, address: String, wardNumber: Int, officialSourceNote: String) {
         viewModelScope.launch {
-            repo.createEmergencyContact(serviceType, name, phone, address, wardNumber, officialSourceNote)
+            repo.createEmergencyContact(serviceType, name, profession, phone, address, wardNumber, officialSourceNote)
                 .onSuccess { _events.tryEmit("Emergency contact saved") }
                 .onFailure { _events.tryEmit(it.localizedMessage ?: "Save failed") }
         }
     }
 
-    fun updateEmergencyContact(contactId: String, serviceType: String, name: String, phone: String, address: String, wardNumber: Int, officialSourceNote: String) {
+    fun updateEmergencyContact(contactId: String, serviceType: String, name: String, profession: String, phone: String, address: String, wardNumber: Int, officialSourceNote: String) {
         viewModelScope.launch {
-            repo.updateEmergencyContact(contactId, serviceType, name, phone, address, wardNumber, officialSourceNote)
+            repo.updateEmergencyContact(contactId, serviceType, name, profession, phone, address, wardNumber, officialSourceNote)
                 .onSuccess { _events.tryEmit("Emergency contact updated") }
                 .onFailure { _events.tryEmit(it.localizedMessage ?: "Update failed") }
         }
@@ -296,17 +324,40 @@ class ServicesViewModel(
         }
     }
 
-    fun createDirectoryEntry(domain: String, subCategory: String, name: String, description: String, wardNumber: Int, villageName: String, contactPhone: String) {
+    fun createDirectoryEntry(
+        domain: String,
+        subCategory: String,
+        name: String,
+        description: String,
+        wardNumber: Int,
+        villageName: String,
+        contactPhone: String,
+        headOrContactName: String,
+        hoursOrSeason: String,
+        extraNote: String
+    ) {
         viewModelScope.launch {
-            repo.createDirectoryEntry(domain, subCategory, name, description, wardNumber, villageName, contactPhone)
+            repo.createDirectoryEntry(domain, subCategory, name, description, wardNumber, villageName, contactPhone, headOrContactName, hoursOrSeason, extraNote)
                 .onSuccess { _events.tryEmit("Directory entry saved") }
                 .onFailure { _events.tryEmit(it.localizedMessage ?: "Save failed") }
         }
     }
 
-    fun updateDirectoryEntry(entryId: String, domain: String, subCategory: String, name: String, description: String, wardNumber: Int, villageName: String, contactPhone: String) {
+    fun updateDirectoryEntry(
+        entryId: String,
+        domain: String,
+        subCategory: String,
+        name: String,
+        description: String,
+        wardNumber: Int,
+        villageName: String,
+        contactPhone: String,
+        headOrContactName: String,
+        hoursOrSeason: String,
+        extraNote: String
+    ) {
         viewModelScope.launch {
-            repo.updateDirectoryEntry(entryId, domain, subCategory, name, description, wardNumber, villageName, contactPhone)
+            repo.updateDirectoryEntry(entryId, domain, subCategory, name, description, wardNumber, villageName, contactPhone, headOrContactName, hoursOrSeason, extraNote)
                 .onSuccess { _events.tryEmit("Directory entry updated") }
                 .onFailure { _events.tryEmit(it.localizedMessage ?: "Update failed") }
         }
@@ -320,17 +371,36 @@ class ServicesViewModel(
         }
     }
 
-    fun createCommunityNotice(noticeType: String, title: String, body: String, wardNumber: Int, eventDate: String, pinned: Boolean) {
+    fun createCommunityNotice(
+        noticeType: String,
+        title: String,
+        body: String,
+        wardNumber: Int,
+        eventDate: String,
+        pinned: Boolean,
+        venue: String,
+        organizerOrContact: String
+    ) {
         viewModelScope.launch {
-            repo.createCommunityNotice(noticeType, title, body, wardNumber, eventDate, pinned)
+            repo.createCommunityNotice(noticeType, title, body, wardNumber, eventDate, pinned, venue, organizerOrContact)
                 .onSuccess { _events.tryEmit("Notice published") }
                 .onFailure { _events.tryEmit(it.localizedMessage ?: "Failed to publish") }
         }
     }
 
-    fun updateCommunityNotice(noticeId: String, noticeType: String, title: String, body: String, wardNumber: Int, eventDate: String, pinned: Boolean) {
+    fun updateCommunityNotice(
+        noticeId: String,
+        noticeType: String,
+        title: String,
+        body: String,
+        wardNumber: Int,
+        eventDate: String,
+        pinned: Boolean,
+        venue: String,
+        organizerOrContact: String
+    ) {
         viewModelScope.launch {
-            repo.updateCommunityNotice(noticeId, noticeType, title, body, wardNumber, eventDate, pinned)
+            repo.updateCommunityNotice(noticeId, noticeType, title, body, wardNumber, eventDate, pinned, venue, organizerOrContact)
                 .onSuccess { _events.tryEmit("Notice updated") }
                 .onFailure { _events.tryEmit(it.localizedMessage ?: "Update failed") }
         }

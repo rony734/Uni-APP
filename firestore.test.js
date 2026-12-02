@@ -692,3 +692,256 @@ test("Service reports: status-wise blood requests (ACTIVE/FULFILLED) and marketp
   await assertSucceeds(owner.collection("marketplace_listings").get());
 });
 
+test("Education & Tuition: resident tutor/tuition posts, Got Tutor/Tuition mark, and official notices guard", async () => {
+  const alice = testEnv.authenticatedContext(ALICE_UID, { email: "alice@example.com", email_verified: true }).firestore();
+  const bob = testEnv.authenticatedContext(BOB_UID, { email: "bob@example.com", email_verified: true }).firestore();
+  const owner = testEnv.authenticatedContext(OWNER_UID, { email: OWNER_EMAIL, email_verified: true }).firestore();
+
+  // Regular resident cannot post official NOTICE
+  await assertFails(
+    alice.collection("education_notices").doc("edu_official").set({
+      authorId: ALICE_UID,
+      category: "NOTICE",
+      title: "Fake School Holiday",
+      details: "Not authorized",
+      wardNumber: 1,
+      active: true,
+      createdAt: ts(-5000),
+      updatedAt: ts(-5000),
+    })
+  );
+
+  // Resident can post LOOKING_FOR_TUTOR and LOOKING_FOR_TUITION with OPEN status
+  await assertSucceeds(
+    alice.collection("education_notices").doc("tutor_1").set({
+      authorId: ALICE_UID,
+      authorName: "Alice Begum",
+      category: "LOOKING_FOR_TUTOR",
+      title: "Need Class 8 Math & English Tutor",
+      details: "5 days a week in the afternoon near Ward 3 bazaar.",
+      subjectOrClass: "Class 8 • Math, English",
+      scheduleOrFee: "3000 BDT/month",
+      wardNumber: 3,
+      contactInfo: "01711000001",
+      status: "OPEN",
+      active: true,
+      createdAt: ts(-4000),
+      updatedAt: ts(-4000),
+    })
+  );
+
+  await assertSucceeds(
+    bob.collection("education_notices").doc("tuition_1").set({
+      authorId: BOB_UID,
+      authorName: "Bob Hasan",
+      category: "LOOKING_FOR_TUITION",
+      title: "HSC Science Student Looking for Tuition",
+      details: "Can teach Class 5-10 Science & Math across Ward 1-4.",
+      subjectOrClass: "Class 5-10 • Math, Science",
+      scheduleOrFee: "Negotiable",
+      wardNumber: 2,
+      contactInfo: "01811000002",
+      status: "OPEN",
+      active: true,
+      createdAt: ts(-3000),
+      updatedAt: ts(-3000),
+    })
+  );
+
+  // Bob cannot mark Alice's post as FULFILLED
+  await assertFails(
+    bob.collection("education_notices").doc("tutor_1").update({
+      status: "FULFILLED",
+      updatedAt: ts(-1000),
+    })
+  );
+
+  // Alice marks her own tutor search as FULFILLED ("Got Tutor")
+  await assertSucceeds(
+    alice.collection("education_notices").doc("tutor_1").update({
+      status: "FULFILLED",
+      updatedAt: ts(-1000),
+    })
+  );
+
+  // Residents can query active posts; Owner can list all posts for Super Admin Report
+  await assertSucceeds(bob.collection("education_notices").where("active", "==", true).get());
+  await assertSucceeds(owner.collection("education_notices").get());
+});
+
+test("Emergency contacts: PERSON & OTHER categories with profession field", async () => {
+  const alice = testEnv.authenticatedContext(ALICE_UID, { email: "alice@example.com", email_verified: true }).firestore();
+  const owner = testEnv.authenticatedContext(OWNER_UID, { email: OWNER_EMAIL, email_verified: true }).firestore();
+
+  // Regular resident cannot create emergency contacts
+  await assertFails(
+    alice.collection("emergency_contacts").doc("emg_person").set({
+      authorId: ALICE_UID,
+      serviceType: "PERSON",
+      name: "Md. Karim",
+      profession: "UP Chairman",
+      phone: "01711112222",
+      active: true,
+      updatedAt: ts(-2000),
+    })
+  );
+
+  // Invalid serviceType must fail
+  await assertFails(
+    owner.collection("emergency_contacts").doc("emg_bad").set({
+      authorId: OWNER_UID,
+      serviceType: "UNKNOWN_TYPE",
+      name: "Test",
+      phone: "01700000000",
+      active: true,
+      updatedAt: ts(-2000),
+    })
+  );
+
+  // Owner / Emergency Manager can add PERSON and OTHER with profession
+  await assertSucceeds(
+    owner.collection("emergency_contacts").doc("emg_person").set({
+      authorId: OWNER_UID,
+      serviceType: "PERSON",
+      name: "Md. Karim",
+      profession: "UP Chairman",
+      phone: "01711112222",
+      address: "Trilochonpur Union Parishad",
+      wardNumber: 1,
+      officialSourceNote: "Verified Public Representative",
+      active: true,
+      updatedAt: ts(-2000),
+    })
+  );
+
+  await assertSucceeds(
+    owner.collection("emergency_contacts").doc("emg_other").set({
+      authorId: OWNER_UID,
+      serviceType: "OTHER",
+      name: "Kaliganj Police Station",
+      profession: "Law Enforcement / Thana",
+      phone: "01320146500",
+      wardNumber: 0,
+      active: true,
+      updatedAt: ts(-1500),
+    })
+  );
+
+  // Update profession succeeds
+  await assertSucceeds(
+    owner.collection("emergency_contacts").doc("emg_person").update({
+      profession: "Acting UP Chairman",
+      updatedAt: ts(-500),
+    })
+  );
+
+  // Signed-in resident can list active emergency contacts
+  await assertSucceeds(alice.collection("emergency_contacts").where("active", "==", true).get());
+});
+
+test("Local directory (institutions, businesses, agriculture) & community notices with specific fields", async () => {
+  const alice = testEnv.authenticatedContext(ALICE_UID, { email: "alice@example.com", email_verified: true }).firestore();
+  const owner = testEnv.authenticatedContext(OWNER_UID, { email: OWNER_EMAIL, email_verified: true }).firestore();
+
+  // Regular resident cannot create directory entries or official notices
+  await assertFails(
+    alice.collection("local_directory").doc("dir_bad").set({
+      authorId: ALICE_UID,
+      domain: "BUSINESS",
+      subCategory: "GROCERY_BAZAR",
+      name: "Alice Store",
+      description: "Groceries",
+      active: true,
+      updatedAt: ts(-2000),
+    })
+  );
+  await assertFails(
+    alice.collection("community_notices").doc("notice_bad").set({
+      authorId: ALICE_UID,
+      noticeType: "EVENT",
+      title: "Unofficial Event",
+      body: "Test",
+      pinned: false,
+      active: true,
+      createdAt: ts(-2000),
+      updatedAt: ts(-2000),
+    })
+  );
+
+  // Info Manager / Owner creates domain-specific directory entries
+  await assertSucceeds(
+    owner.collection("local_directory").doc("inst_1").set({
+      authorId: OWNER_UID,
+      domain: "INSTITUTION",
+      subCategory: "SCHOOL",
+      name: "Trilochonpur Govt Primary School",
+      description: "Classes 1-5 with midday meal support.",
+      headOrContactName: "Md. Rafiqul Islam (Head Teacher)",
+      hoursOrSeason: "Sun-Thu • 9:00 AM - 4:00 PM",
+      extraNote: "EIIN: 112233",
+      wardNumber: 1,
+      villageName: "Trilochonpur",
+      contactPhone: "01711223344",
+      active: true,
+      updatedAt: ts(-2000),
+    })
+  );
+
+  await assertSucceeds(
+    owner.collection("local_directory").doc("agri_1").set({
+      authorId: OWNER_UID,
+      domain: "AGRICULTURE",
+      subCategory: "FERTILIZER_SEED",
+      name: "Kaliganj Agro & Seed Point",
+      description: "BRRI dhan-28, urea, DAP & crop protection advisory.",
+      headOrContactName: "Boro & Aman Rice / Vegetables",
+      hoursOrSeason: "Rabi & Kharif • 7 AM - 8 PM",
+      extraNote: "Check govt-fixed fertilizer price chart before buying.",
+      wardNumber: 3,
+      villageName: "Bazar Para",
+      contactPhone: "01811223344",
+      active: true,
+      updatedAt: ts(-1800),
+    })
+  );
+
+  // Update optional fields cleanly
+  await assertSucceeds(
+    owner.collection("local_directory").doc("agri_1").update({
+      hoursOrSeason: "Daily 7:00 AM - 9:00 PM",
+      extraNote: "Updated subsidy seed stock available.",
+      updatedAt: ts(-500),
+    })
+  );
+
+  // Create & update Community Notice with venue & organizerOrContact
+  await assertSucceeds(
+    owner.collection("community_notices").doc("notice_1").set({
+      authorId: OWNER_UID,
+      noticeType: "EVENT",
+      title: "Free Vaccination & Health Camp",
+      body: "Seasonal immunization and blood pressure checkup for all residents.",
+      wardNumber: 0,
+      eventDate: "15 Dec 2026, 9:00 AM",
+      venue: "Union Parishad Courtyard",
+      organizerOrContact: "Upazila Health Team • 01755001122",
+      pinned: true,
+      active: true,
+      createdAt: ts(-1500),
+      updatedAt: ts(-1500),
+    })
+  );
+
+  await assertSucceeds(
+    owner.collection("community_notices").doc("notice_1").update({
+      venue: "Trilochonpur High School Ground",
+      updatedAt: ts(-400),
+    })
+  );
+
+  await assertSucceeds(alice.collection("local_directory").where("active", "==", true).get());
+  await assertSucceeds(alice.collection("community_notices").where("active", "==", true).get());
+});
+
+
+

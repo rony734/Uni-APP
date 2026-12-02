@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Gavel
@@ -65,6 +66,7 @@ import com.example.ui.screens.admin.BroadcastNotificationDialog
 import com.example.ui.screens.admin.ComplaintReviewDialog
 import com.example.ui.screens.admin.VerificationReviewDialog
 import com.example.ui.screens.admin.VillageEditDialog
+import com.example.ui.viewmodel.SuperAdminReportData
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,8 +84,10 @@ fun AdminPanelScreen(
     admins: List<AdminAccount>,
     auditLogs: List<AdminAuditLog>,
     platformSettings: PlatformSettings,
+    superAdminReportData: SuperAdminReportData = SuperAdminReportData(),
     onBack: () -> Unit,
     onNavigateToRoute: (String) -> Unit = {},
+    onMarkBloodFulfilled: (String) -> Unit = {},
     onReviewVerification: (String, String, String) -> Unit,
     onModeratePost: (CommunityPost, String, String) -> Unit,
     onModerateMarriage: (MarriageProfile, String, String) -> Unit,
@@ -100,6 +104,9 @@ fun AdminPanelScreen(
     val visibleTabs = remember(session) {
         buildList {
             add(AdminTab.DASHBOARD)
+            if (session.isOwner) {
+                add(AdminTab.SERVICE_REPORTS)
+            }
             if (session.hasPermission("MANAGE_VERIFICATIONS", AdminRole.VERIFICATION_MANAGER)) {
                 add(AdminTab.VERIFICATIONS)
             }
@@ -187,6 +194,7 @@ fun AdminPanelScreen(
                 visibleTabs.forEachIndexed { idx, tab ->
                     val icon = when (tab) {
                         AdminTab.DASHBOARD -> Icons.Filled.Dashboard
+                        AdminTab.SERVICE_REPORTS -> Icons.Filled.Assessment
                         AdminTab.VERIFICATIONS -> Icons.Filled.VerifiedUser
                         AdminTab.COMPLAINTS -> Icons.Filled.ReportProblem
                         AdminTab.MODERATION -> Icons.Filled.Gavel
@@ -246,6 +254,21 @@ fun AdminPanelScreen(
                         if (idx >= 0) selectedTabIndex = idx
                     },
                     onNavigateToRoute = onNavigateToRoute
+                )
+
+                AdminTab.SERVICE_REPORTS -> AdminServiceReportsTab(
+                    lang = lang,
+                    reportData = superAdminReportData,
+                    complaints = complaints,
+                    reports = reports,
+                    verifications = verifications,
+                    allUsers = allUsers,
+                    onSelectTab = { target ->
+                        val idx = visibleTabs.indexOf(target)
+                        if (idx >= 0) selectedTabIndex = idx
+                    },
+                    onNavigateToRoute = onNavigateToRoute,
+                    onMarkBloodFulfilled = onMarkBloodFulfilled
                 )
 
                 AdminTab.VERIFICATIONS -> AdminVerificationsTab(

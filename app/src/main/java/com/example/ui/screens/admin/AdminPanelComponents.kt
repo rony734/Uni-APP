@@ -53,6 +53,7 @@ import com.example.i18n.AppLang
 
 internal enum class AdminTab(val bn: String, val en: String) {
     DASHBOARD("ড্যাশবোর্ড", "Dashboard"),
+    SERVICE_REPORTS("সেবা প্রতিবেদন", "Service Reports"),
     VERIFICATIONS("যাচাইকরণ", "Verifications"),
     COMPLAINTS("অভিযোগ", "Complaints"),
     MODERATION("মডারেশন", "Moderation"),
@@ -376,7 +377,8 @@ private data class AdminServiceShortcut(
 internal fun QuickDataManagementCard(
     lang: AppLang,
     session: AdminSession,
-    onNavigateToRoute: (String) -> Unit
+    onNavigateToRoute: (String) -> Unit,
+    onOpenServiceReports: (() -> Unit)? = null
 ) {
     val canEmergency = session.hasPermission("MANAGE_EMERGENCY", AdminRole.EMERGENCY_MANAGER)
     val canInfo = session.hasPermission("MANAGE_INFO", AdminRole.INFO_MANAGER)
@@ -384,14 +386,16 @@ internal fun QuickDataManagementCard(
     val canMarket = session.hasPermission("MANAGE_MARKETPLACE", AdminRole.MARKETPLACE_MANAGER)
 
     val shortcuts = buildList {
-        add(
-            AdminServiceShortcut(
-                icon = Icons.Filled.Assessment,
-                title = if (lang == AppLang.BN) "সেবা প্রতিবেদন ও পরিসংখ্যান" else "All-Services Reports",
-                subtitle = if (lang == AppLang.BN) "রক্তদান, বাজার ও সকল সেবার অবস্থা" else "Blood, marketplace & full status stats",
-                route = "services/reports"
+        if (session.isOwner && onOpenServiceReports != null) {
+            add(
+                AdminServiceShortcut(
+                    icon = Icons.Filled.Assessment,
+                    title = if (lang == AppLang.BN) "সুপার অ্যাডমিন সেবা প্রতিবেদন" else "Super Admin Service Reports",
+                    subtitle = if (lang == AppLang.BN) "রক্তদান, টিউশন, বাজার ও সকল সেবার বিস্তারিত বিশ্লেষণ" else "Full status analytics, blood, tutor/tuition & market",
+                    route = "__ADMIN_SERVICE_REPORTS__"
+                )
             )
-        )
+        }
         if (canEmergency) {
             add(
                 AdminServiceShortcut(
@@ -484,7 +488,13 @@ internal fun QuickDataManagementCard(
                     icon = shortcut.icon,
                     title = shortcut.title,
                     subtitle = shortcut.subtitle,
-                    onClick = { onNavigateToRoute(shortcut.route) }
+                    onClick = {
+                        if (shortcut.route == "__ADMIN_SERVICE_REPORTS__") {
+                            onOpenServiceReports?.invoke()
+                        } else {
+                            onNavigateToRoute(shortcut.route)
+                        }
+                    }
                 )
             }
         }

@@ -65,7 +65,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.data.model.AdminRole
 import com.example.data.firebase.authStateFlow
 import com.example.data.firebase.signOutUser
 import com.example.data.model.UiState
@@ -93,7 +92,6 @@ import com.example.ui.screens.MarketplaceScreen
 import com.example.ui.screens.MatrimonialScreen
 import com.example.ui.screens.NotificationsScreen
 import com.example.ui.screens.ProfileScreen
-import com.example.ui.screens.ServiceReportsScreen
 import com.example.ui.screens.ServicesHubScreen
 import com.example.ui.theme.TrilochonpurTheme
 import com.example.ui.viewmodel.AdminViewModel
@@ -103,10 +101,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -527,6 +522,8 @@ private fun AuthenticatedAppShell(
                             JobsEducationScreen(
                                 lang = lang,
                                 section = section,
+                                currentUserId = uid,
+                                currentUserName = profile?.fullName ?: "",
                                 adminSession = adminSession,
                                 jobsState = jobsState,
                                 educationState = educationState,
@@ -536,6 +533,7 @@ private fun AuthenticatedAppShell(
                                 onDeleteJob = servicesVm::deleteJobPost,
                                 onCreateEducation = servicesVm::createEducationNotice,
                                 onUpdateEducation = servicesVm::updateEducationNotice,
+                                onMarkEducationFulfilled = servicesVm::markEducationTuitionFulfilled,
                                 onDeleteEducation = servicesVm::deleteEducationNotice
                             )
                         }
@@ -547,6 +545,8 @@ private fun AuthenticatedAppShell(
                             JobsEducationScreen(
                                 lang = lang,
                                 section = JobsEduSection.JOBS,
+                                currentUserId = uid,
+                                currentUserName = profile?.fullName ?: "",
                                 adminSession = adminSession,
                                 jobsState = jobsState,
                                 educationState = educationState,
@@ -556,6 +556,7 @@ private fun AuthenticatedAppShell(
                                 onDeleteJob = servicesVm::deleteJobPost,
                                 onCreateEducation = servicesVm::createEducationNotice,
                                 onUpdateEducation = servicesVm::updateEducationNotice,
+                                onMarkEducationFulfilled = servicesVm::markEducationTuitionFulfilled,
                                 onDeleteEducation = servicesVm::deleteEducationNotice
                             )
                         }
@@ -624,114 +625,6 @@ private fun AuthenticatedAppShell(
                             )
                         }
 
-                        composable("services/reports") {
-                            val isEmergencyMgr = adminSession.hasPermission("MANAGE_EMERGENCY", AdminRole.EMERGENCY_MANAGER)
-                            val isMarketplaceMgr = adminSession.hasPermission("MANAGE_MARKETPLACE", AdminRole.MARKETPLACE_MANAGER)
-                            val isContentMod = adminSession.hasPermission("MODERATE_CONTENT", AdminRole.CONTENT_MODERATOR)
-                            val isMarriageMgr = adminSession.hasPermission("MANAGE_MARRIAGE", AdminRole.MARRIAGE_MANAGER)
-                            val isComplaintMgr = adminSession.hasPermission("MANAGE_COMPLAINTS") || isContentMod
-                            val isVerificationMgr = adminSession.hasPermission("MANAGE_VERIFICATIONS", AdminRole.VERIFICATION_MANAGER)
-
-                            val bloodDonorsState by servicesVm.bloodDonorsState.collectAsStateWithLifecycle()
-                            val ownMarketplace by servicesVm.ownMarketplace.collectAsStateWithLifecycle()
-                            val ownPosts by mainVm.ownPosts.collectAsStateWithLifecycle()
-                            val marriageProfilesState by servicesVm.marriageProfilesState.collectAsStateWithLifecycle()
-                            val ownMarriageProfiles by servicesVm.ownMarriageProfiles.collectAsStateWithLifecycle()
-                            val marriageRequests by servicesVm.marriageRequests.collectAsStateWithLifecycle()
-                            val jobsState by servicesVm.jobsState.collectAsStateWithLifecycle()
-                            val educationState by servicesVm.educationState.collectAsStateWithLifecycle()
-                            val emergencyContactsState by servicesVm.emergencyContactsState.collectAsStateWithLifecycle()
-                            val localDirectoryState by servicesVm.localDirectoryState.collectAsStateWithLifecycle()
-                            val ownComplaintsState by servicesVm.ownComplaintsState.collectAsStateWithLifecycle()
-
-                            val bloodReportFlow = remember(uid, isEmergencyMgr) {
-                                servicesRepo.observeBloodRequestsReport(uid, isEmergencyMgr)
-                                    .catch { if (it is CancellationException) throw it }
-                            }
-                            val bloodReport by bloodReportFlow.collectAsStateWithLifecycle(initialValue = emptyList())
-
-                            val marketReportFlow = remember(uid, isMarketplaceMgr) {
-                                servicesRepo.observeMarketplaceReport(isMarketplaceMgr)
-                                    .catch { if (it is CancellationException) throw it }
-                            }
-                            val marketReportPublicOrAdmin by marketReportFlow.collectAsStateWithLifecycle(initialValue = emptyList())
-                            val mergedMarketplace = remember(isMarketplaceMgr, marketReportPublicOrAdmin, ownMarketplace) {
-                                if (isMarketplaceMgr) marketReportPublicOrAdmin
-                                else (marketReportPublicOrAdmin + ownMarketplace).distinctBy { it.id }
-                            }
-
-                            val adminPostsFlow = remember(uid, isContentMod) {
-                                if (isContentMod) communityRepo.observeAllPostsAdmin()
-                                    .catch { if (it is CancellationException) throw it }
-                                else flowOf(emptyList())
-                            }
-                            val adminPosts by adminPostsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
-                            val mergedPosts = remember(isContentMod, adminPosts, publishedPostsState, ownPosts) {
-                                if (isContentMod) adminPosts
-                                else (((publishedPostsState as? UiState.Success)?.data ?: emptyList()) + ownPosts).distinctBy { it.id }
-                            }
-
-                            val adminMarriageFlow = remember(uid, isMarriageMgr) {
-                                if (isMarriageMgr) servicesRepo.observeAllMarriageProfilesAdmin()
-                                    .catch { if (it is CancellationException) throw it }
-                                else flowOf(emptyList())
-                            }
-                            val adminMarriage by adminMarriageFlow.collectAsStateWithLifecycle(initialValue = emptyList())
-                            val mergedMarriage = remember(isMarriageMgr, adminMarriage, marriageProfilesState, ownMarriageProfiles) {
-                                if (isMarriageMgr) adminMarriage
-                                else (((marriageProfilesState as? UiState.Success)?.data ?: emptyList()) + ownMarriageProfiles).distinctBy { it.id }
-                            }
-
-                            val adminComplaintsFlow = remember(uid, isComplaintMgr) {
-                                if (isComplaintMgr) servicesRepo.observeAllComplaintsAdmin()
-                                    .catch { if (it is CancellationException) throw it }
-                                else flowOf(emptyList())
-                            }
-                            val adminComplaints by adminComplaintsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
-                            val effectiveComplaints = remember(isComplaintMgr, adminComplaints, ownComplaintsState) {
-                                if (isComplaintMgr) adminComplaints
-                                else (ownComplaintsState as? UiState.Success)?.data ?: emptyList()
-                            }
-
-                            val verificationsFlow = remember(uid, isVerificationMgr) {
-                                if (isVerificationMgr) userRepo.observePendingVerificationsAdmin()
-                                    .catch { if (it is CancellationException) throw it }
-                                else flowOf(emptyList())
-                            }
-                            val verificationsList by verificationsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
-
-                            val usersFlow = remember(uid, adminSession.isAnyAdmin) {
-                                if (adminSession.isAnyAdmin) userRepo.observeAllUsersAdmin()
-                                    .catch { if (it is CancellationException) throw it }
-                                else flowOf(emptyList())
-                            }
-                            val usersList by usersFlow.collectAsStateWithLifecycle(initialValue = emptyList())
-
-                            ServiceReportsScreen(
-                                lang = lang,
-                                currentUserId = uid,
-                                adminSession = adminSession,
-                                bloodRequests = bloodReport,
-                                bloodDonors = (bloodDonorsState as? UiState.Success)?.data ?: emptyList(),
-                                marketplaceListings = mergedMarketplace,
-                                complaints = effectiveComplaints,
-                                isComplaintFullScope = isComplaintMgr,
-                                communityPosts = mergedPosts,
-                                marriageProfiles = mergedMarriage,
-                                marriageRequests = marriageRequests,
-                                jobs = (jobsState as? UiState.Success)?.data ?: emptyList(),
-                                educationNotices = (educationState as? UiState.Success)?.data ?: emptyList(),
-                                emergencyContacts = (emergencyContactsState as? UiState.Success)?.data ?: emptyList(),
-                                directoryEntries = (localDirectoryState as? UiState.Success)?.data ?: emptyList(),
-                                communityNotices = (communityNoticesState as? UiState.Success)?.data ?: emptyList(),
-                                verifications = verificationsList,
-                                allUsers = usersList,
-                                onBack = { navController.popBackStack() },
-                                onNavigate = { route -> navigateToRoute(route) },
-                                onMarkBloodFulfilled = servicesVm::markBloodRequestFulfilled
-                            )
-                        }
-
                         composable("search") {
                             val bloodDonorsState by servicesVm.bloodDonorsState.collectAsStateWithLifecycle()
                             val marketplaceState by servicesVm.marketplaceState.collectAsStateWithLifecycle()
@@ -786,6 +679,7 @@ private fun AuthenticatedAppShell(
                                     val allVillages by adminVm.allVillages.collectAsStateWithLifecycle()
                                     val admins by adminVm.admins.collectAsStateWithLifecycle()
                                     val auditLogs by adminVm.auditLogs.collectAsStateWithLifecycle()
+                                    val superAdminReportData by adminVm.superAdminReportData.collectAsStateWithLifecycle()
 
                                     AdminPanelScreen(
                                         lang = lang,
@@ -801,8 +695,10 @@ private fun AuthenticatedAppShell(
                                         admins = admins,
                                         auditLogs = auditLogs,
                                         platformSettings = platformSettings,
+                                        superAdminReportData = superAdminReportData,
                                         onBack = { navController.popBackStack() },
                                         onNavigateToRoute = { route -> navigateToRoute(route) },
+                                        onMarkBloodFulfilled = adminVm::markBloodRequestFulfilled,
                                         onReviewVerification = adminVm::reviewVerification,
                                         onModeratePost = adminVm::moderatePost,
                                         onModerateMarriage = adminVm::moderateMarriage,

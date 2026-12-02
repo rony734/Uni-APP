@@ -318,11 +318,15 @@ service cloud.firestore {
 
     function isValidEducationNotice(data) {
       return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
-             data.category in ['INSTITUTION_INFO', 'NOTICE', 'TUITION', 'SCHOLARSHIP', 'ADMISSION', 'EXAM_RESULT', 'SKILL_DEV'] &&
+             (!('authorName' in data) || (data.authorName is string && data.authorName.size() <= 80)) &&
+             data.category in ['INSTITUTION_INFO', 'NOTICE', 'TUITION', 'LOOKING_FOR_TUTOR', 'LOOKING_FOR_TUITION', 'SCHOLARSHIP', 'ADMISSION', 'EXAM_RESULT', 'SKILL_DEV'] &&
              data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
              data.details is string && data.details.size() >= 1 && data.details.size() <= 1000 &&
+             (!('subjectOrClass' in data) || (data.subjectOrClass is string && data.subjectOrClass.size() <= 120)) &&
+             (!('scheduleOrFee' in data) || (data.scheduleOrFee is string && data.scheduleOrFee.size() <= 120)) &&
              (!('wardNumber' in data) || (data.wardNumber is int && data.wardNumber >= 0 && data.wardNumber <= 9)) &&
              (!('contactInfo' in data) || (data.contactInfo is string && data.contactInfo.size() <= 120)) &&
+             (!('status' in data) || data.status in ['OPEN', 'FULFILLED']) &&
              data.active is bool &&
              isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);
@@ -330,8 +334,9 @@ service cloud.firestore {
 
     function isValidEmergencyContact(data) {
       return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
-             data.serviceType in ['AMBULANCE', 'HOSPITAL', 'CLINIC', 'DOCTOR', 'PHARMACY', 'BLOOD_BANK', 'FIRE_DISASTER', 'HELPLINE'] &&
+             data.serviceType in ['AMBULANCE', 'HOSPITAL', 'CLINIC', 'DOCTOR', 'PHARMACY', 'BLOOD_BANK', 'FIRE_DISASTER', 'HELPLINE', 'PERSON', 'OTHER'] &&
              data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             (!('profession' in data) || (data.profession is string && data.profession.size() <= 100)) &&
              data.phone is string && data.phone.size() >= 3 && data.phone.size() <= 30 &&
              (!('address' in data) || (data.address is string && data.address.size() <= 200)) &&
              (!('wardNumber' in data) || (data.wardNumber is int && data.wardNumber >= 0 && data.wardNumber <= 9)) &&
@@ -346,6 +351,9 @@ service cloud.firestore {
              data.subCategory is string && data.subCategory.size() >= 1 && data.subCategory.size() <= 60 &&
              data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
              data.description is string && data.description.size() >= 1 && data.description.size() <= 800 &&
+             (!('headOrContactName' in data) || (data.headOrContactName is string && data.headOrContactName.size() <= 100)) &&
+             (!('hoursOrSeason' in data) || (data.hoursOrSeason is string && data.hoursOrSeason.size() <= 100)) &&
+             (!('extraNote' in data) || (data.extraNote is string && data.extraNote.size() <= 150)) &&
              (!('wardNumber' in data) || (data.wardNumber is int && data.wardNumber >= 0 && data.wardNumber <= 9)) &&
              (!('villageName' in data) || (data.villageName is string && data.villageName.size() <= 80)) &&
              (!('contactPhone' in data) || (data.contactPhone is string && data.contactPhone.size() <= 30)) &&
@@ -360,6 +368,8 @@ service cloud.firestore {
              data.body is string && data.body.size() >= 1 && data.body.size() <= 1500 &&
              (!('wardNumber' in data) || (data.wardNumber is int && data.wardNumber >= 0 && data.wardNumber <= 9)) &&
              (!('eventDate' in data) || (data.eventDate is string && data.eventDate.size() <= 40)) &&
+             (!('venue' in data) || (data.venue is string && data.venue.size() <= 150)) &&
+             (!('organizerOrContact' in data) || (data.organizerOrContact is string && data.organizerOrContact.size() <= 120)) &&
              data.pinned is bool &&
              data.active is bool &&
              isValidTimestamp(data.createdAt) &&
@@ -842,17 +852,33 @@ service cloud.firestore {
 
     match /education_notices/{noticeId} {
       allow get: if isSignedIn() && isValidId(noticeId);
-      allow list: if isSignedIn() && (resource.data.active == true || isJobEducationManager());
-      allow create: if isJobEducationManager() && isValidId(noticeId) &&
+      allow list: if isSignedIn() && (resource.data.active == true || resource.data.authorId == request.auth.uid || isJobEducationManager());
+      allow create: if isSignedIn() && isValidId(noticeId) &&
                        incoming().authorId == request.auth.uid &&
+                       (
+                         isJobEducationManager() ||
+                         (incoming().category in ['LOOKING_FOR_TUTOR', 'LOOKING_FOR_TUITION'] &&
+                          incoming().active == true &&
+                          (!('status' in incoming()) || incoming().status == 'OPEN'))
+                       ) &&
                        incoming().keys().hasAll(['authorId', 'category', 'title', 'details', 'active', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['authorId', 'category', 'title', 'details', 'wardNumber', 'contactInfo', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['authorId', 'authorName', 'category', 'title', 'details', 'subjectOrClass', 'scheduleOrFee', 'wardNumber', 'contactInfo', 'status', 'active', 'createdAt', 'updatedAt']) &&
                        isValidEducationNotice(incoming());
-      allow update: if isJobEducationManager() && isValidId(noticeId) &&
+      allow update: if isSignedIn() && isValidId(noticeId) &&
                        isValidEducationNotice(incoming()) &&
-                       incoming().createdAt == existing().createdAt &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['category', 'title', 'details', 'wardNumber', 'contactInfo', 'active', 'updatedAt']);
-      allow delete: if isJobEducationManager() && isValidId(noticeId);
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (isJobEducationManager() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['authorName', 'category', 'title', 'details', 'subjectOrClass', 'scheduleOrFee', 'wardNumber', 'contactInfo', 'status', 'active', 'updatedAt'])) ||
+                         (existing().authorId == request.auth.uid &&
+                          existing().category in ['LOOKING_FOR_TUTOR', 'LOOKING_FOR_TUITION'] &&
+                          incoming().category in ['LOOKING_FOR_TUTOR', 'LOOKING_FOR_TUITION'] &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['category', 'title', 'details', 'subjectOrClass', 'scheduleOrFee', 'wardNumber', 'contactInfo', 'status', 'active', 'updatedAt']))
+                       );
+      allow delete: if isSignedIn() && isValidId(noticeId) && (
+        isJobEducationManager() ||
+        (existing().authorId == request.auth.uid && existing().category in ['LOOKING_FOR_TUTOR', 'LOOKING_FOR_TUITION'])
+      );
     }
 
     // 12. Emergency Contacts, Local Directory, Community Notices
@@ -862,12 +888,12 @@ service cloud.firestore {
       allow create: if isEmergencyManager() && isValidId(contactId) &&
                        incoming().authorId == request.auth.uid &&
                        incoming().keys().hasAll(['authorId', 'serviceType', 'name', 'phone', 'active', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['authorId', 'serviceType', 'name', 'phone', 'address', 'wardNumber', 'officialSourceNote', 'active', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['authorId', 'serviceType', 'name', 'profession', 'phone', 'address', 'wardNumber', 'officialSourceNote', 'active', 'updatedAt']) &&
                        isValidEmergencyContact(incoming());
       allow update: if isEmergencyManager() && isValidId(contactId) &&
                        isValidEmergencyContact(incoming()) &&
                        incoming().authorId == existing().authorId &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['serviceType', 'name', 'phone', 'address', 'wardNumber', 'officialSourceNote', 'active', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['serviceType', 'name', 'profession', 'phone', 'address', 'wardNumber', 'officialSourceNote', 'active', 'updatedAt']);
       allow delete: if isEmergencyManager() && isValidId(contactId);
     }
 
@@ -877,12 +903,12 @@ service cloud.firestore {
       allow create: if isInfoManager() && isValidId(entryId) &&
                        incoming().authorId == request.auth.uid &&
                        incoming().keys().hasAll(['authorId', 'domain', 'subCategory', 'name', 'description', 'active', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['authorId', 'domain', 'subCategory', 'name', 'description', 'wardNumber', 'villageName', 'contactPhone', 'active', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['authorId', 'domain', 'subCategory', 'name', 'description', 'headOrContactName', 'hoursOrSeason', 'extraNote', 'wardNumber', 'villageName', 'contactPhone', 'active', 'updatedAt']) &&
                        isValidLocalDirectoryEntry(incoming());
       allow update: if isInfoManager() && isValidId(entryId) &&
                        isValidLocalDirectoryEntry(incoming()) &&
                        incoming().authorId == existing().authorId &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['domain', 'subCategory', 'name', 'description', 'wardNumber', 'villageName', 'contactPhone', 'active', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['domain', 'subCategory', 'name', 'description', 'headOrContactName', 'hoursOrSeason', 'extraNote', 'wardNumber', 'villageName', 'contactPhone', 'active', 'updatedAt']);
       allow delete: if isInfoManager() && isValidId(entryId);
     }
 
@@ -892,12 +918,12 @@ service cloud.firestore {
       allow create: if isInfoManager() && isValidId(noticeId) &&
                        incoming().authorId == request.auth.uid &&
                        incoming().keys().hasAll(['authorId', 'noticeType', 'title', 'body', 'pinned', 'active', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['authorId', 'noticeType', 'title', 'body', 'wardNumber', 'eventDate', 'pinned', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['authorId', 'noticeType', 'title', 'body', 'wardNumber', 'eventDate', 'venue', 'organizerOrContact', 'pinned', 'active', 'createdAt', 'updatedAt']) &&
                        isValidCommunityNotice(incoming());
       allow update: if isInfoManager() && isValidId(noticeId) &&
                        isValidCommunityNotice(incoming()) &&
                        incoming().createdAt == existing().createdAt &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['noticeType', 'title', 'body', 'wardNumber', 'eventDate', 'pinned', 'active', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['noticeType', 'title', 'body', 'wardNumber', 'eventDate', 'venue', 'organizerOrContact', 'pinned', 'active', 'updatedAt']);
       allow delete: if isInfoManager() && isValidId(noticeId);
     }
 

@@ -223,19 +223,32 @@ fun GlobalSearchScreen(
                     .forEach { results.add(Triple("Matrimonial (${it.profileType})", "${it.displayName} • ${it.education}", "services/matrimonial")) }
                 jobs.filter { q.isBlank() || it.title.contains(q, true) || it.organization.contains(q, true) }
                     .forEach { results.add(Triple("Job • ${it.organization}", it.title, "services/jobs/jobs")) }
-                directory.filter { (wardFilter == 0 || it.wardNumber == wardFilter) && (q.isBlank() || it.name.contains(q, true) || it.description.contains(q, true)) }
-                    .forEach { entry ->
-                        val route = when (entry.domain) {
-                            "INSTITUTION" -> "services/directory/institutions"
-                            "BUSINESS" -> "services/directory/businesses"
-                            else -> "services/directory/agriculture"
-                        }
-                        results.add(Triple(entry.domain, entry.name, route))
+                directory.filter {
+                    (wardFilter == 0 || it.wardNumber == wardFilter) &&
+                        (q.isBlank() || it.name.contains(q, true) || it.description.contains(q, true) || it.headOrContactName.contains(q, true) || it.extraNote.contains(q, true))
+                }.forEach { entry ->
+                    val route = when (entry.domain) {
+                        "INSTITUTION" -> "services/directory/institutions"
+                        "BUSINESS" -> "services/directory/businesses"
+                        else -> "services/directory/agriculture"
                     }
-                emergency.filter { (wardFilter == 0 || it.wardNumber == wardFilter) && (q.isBlank() || it.name.contains(q, true) || it.serviceType.contains(q, true)) }
-                    .forEach { results.add(Triple("Emergency • ${it.serviceType}", "${it.name} (${it.phone})", "services/directory/emergency")) }
-                notices.filter { (wardFilter == 0 || it.wardNumber == wardFilter) && (q.isBlank() || it.title.contains(q, true) || it.body.contains(q, true)) }
-                    .forEach { results.add(Triple("Notice", it.title, "services/directory/notices")) }
+                    val detailSuffix = if (entry.headOrContactName.isNotBlank()) " • ${entry.headOrContactName}" else ""
+                    results.add(Triple(entry.domain, "${entry.name}$detailSuffix", route))
+                }
+                emergency.filter {
+                    (wardFilter == 0 || it.wardNumber == wardFilter) &&
+                        (q.isBlank() || it.name.contains(q, true) || it.profession.contains(q, true) || it.serviceType.contains(q, true))
+                }.forEach {
+                    val roleSuffix = if (it.profession.isNotBlank()) " • ${it.profession}" else ""
+                    results.add(Triple("Emergency • ${it.serviceType}", "${it.name}$roleSuffix (${it.phone})", "services/directory/emergency"))
+                }
+                notices.filter {
+                    (wardFilter == 0 || it.wardNumber == wardFilter) &&
+                        (q.isBlank() || it.title.contains(q, true) || it.body.contains(q, true) || it.venue.contains(q, true) || it.organizerOrContact.contains(q, true))
+                }.forEach {
+                    val venueSuffix = if (it.venue.isNotBlank()) " • ${it.venue}" else ""
+                    results.add(Triple("Notice • ${it.noticeType}", "${it.title}$venueSuffix", "services/directory/notices"))
+                }
                 results
             }
 

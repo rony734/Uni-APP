@@ -570,7 +570,10 @@ class ServicesRepository(
         title: String,
         details: String,
         wardNumber: Int,
-        contactInfo: String
+        contactInfo: String,
+        authorName: String = "",
+        subjectOrClass: String = "",
+        scheduleOrFee: String = ""
     ): Result<Unit> {
         val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Unauthenticated"))
         return try {
@@ -580,10 +583,14 @@ class ServicesRepository(
                 "title" to title.trim().take(150),
                 "details" to details.trim().take(1000),
                 "wardNumber" to wardNumber.coerceIn(0, 9),
+                "status" to "OPEN",
                 "active" to true,
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
             )
+            if (authorName.isNotBlank()) payload["authorName"] = authorName.trim().take(80)
+            if (subjectOrClass.isNotBlank()) payload["subjectOrClass"] = subjectOrClass.trim().take(120)
+            if (scheduleOrFee.isNotBlank()) payload["scheduleOrFee"] = scheduleOrFee.trim().take(120)
             if (contactInfo.isNotBlank()) payload["contactInfo"] = contactInfo.trim().take(120)
             db.collection("education_notices").document().set(payload).await()
             Result.success(Unit)
@@ -602,17 +609,38 @@ class ServicesRepository(
         details: String,
         wardNumber: Int,
         contactInfo: String,
+        subjectOrClass: String = "",
+        scheduleOrFee: String = "",
+        status: String? = null,
         active: Boolean = true
     ): Result<Unit> =
         try {
+            val update = mutableMapOf<String, Any>(
+                "category" to category,
+                "title" to title.trim().take(150),
+                "details" to details.trim().take(1000),
+                "subjectOrClass" to subjectOrClass.trim().take(120),
+                "scheduleOrFee" to scheduleOrFee.trim().take(120),
+                "wardNumber" to wardNumber.coerceIn(0, 9),
+                "contactInfo" to contactInfo.trim().take(120),
+                "active" to active,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (!status.isNullOrBlank()) update["status"] = status
+            db.collection("education_notices").document(noticeId).update(update).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, "education_notices/$noticeId")
+            Result.failure(e)
+        }
+
+    suspend fun markEducationTuitionFulfilled(noticeId: String, fulfilled: Boolean = true): Result<Unit> =
+        try {
             db.collection("education_notices").document(noticeId).update(
                 mapOf(
-                    "category" to category,
-                    "title" to title.trim().take(150),
-                    "details" to details.trim().take(1000),
-                    "wardNumber" to wardNumber.coerceIn(0, 9),
-                    "contactInfo" to contactInfo.trim().take(120),
-                    "active" to active,
+                    "status" to if (fulfilled) "FULFILLED" else "OPEN",
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()
@@ -669,6 +697,7 @@ class ServicesRepository(
     suspend fun createEmergencyContact(
         serviceType: String,
         name: String,
+        profession: String = "",
         phone: String,
         address: String,
         wardNumber: Int,
@@ -685,6 +714,7 @@ class ServicesRepository(
                 "active" to true,
                 "updatedAt" to FieldValue.serverTimestamp()
             )
+            if (profession.isNotBlank()) payload["profession"] = profession.trim().take(100)
             if (address.isNotBlank()) payload["address"] = address.trim().take(200)
             if (officialSourceNote.isNotBlank()) payload["officialSourceNote"] = officialSourceNote.trim().take(150)
             db.collection("emergency_contacts").document().set(payload).await()
@@ -701,6 +731,7 @@ class ServicesRepository(
         contactId: String,
         serviceType: String,
         name: String,
+        profession: String = "",
         phone: String,
         address: String,
         wardNumber: Int,
@@ -712,6 +743,7 @@ class ServicesRepository(
                 mapOf(
                     "serviceType" to serviceType,
                     "name" to name.trim().take(120),
+                    "profession" to profession.trim().take(100),
                     "phone" to phone.trim().take(30),
                     "address" to address.trim().take(200),
                     "wardNumber" to wardNumber.coerceIn(0, 9),
@@ -746,7 +778,10 @@ class ServicesRepository(
         description: String,
         wardNumber: Int,
         villageName: String,
-        contactPhone: String
+        contactPhone: String,
+        headOrContactName: String = "",
+        hoursOrSeason: String = "",
+        extraNote: String = ""
     ): Result<Unit> {
         val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Unauthenticated"))
         return try {
@@ -760,6 +795,9 @@ class ServicesRepository(
                 "active" to true,
                 "updatedAt" to FieldValue.serverTimestamp()
             )
+            if (headOrContactName.isNotBlank()) payload["headOrContactName"] = headOrContactName.trim().take(100)
+            if (hoursOrSeason.isNotBlank()) payload["hoursOrSeason"] = hoursOrSeason.trim().take(100)
+            if (extraNote.isNotBlank()) payload["extraNote"] = extraNote.trim().take(150)
             if (villageName.isNotBlank()) payload["villageName"] = villageName.trim().take(80)
             if (contactPhone.isNotBlank()) payload["contactPhone"] = contactPhone.trim().take(30)
             db.collection("local_directory").document().set(payload).await()
@@ -781,6 +819,9 @@ class ServicesRepository(
         wardNumber: Int,
         villageName: String,
         contactPhone: String,
+        headOrContactName: String = "",
+        hoursOrSeason: String = "",
+        extraNote: String = "",
         active: Boolean = true
     ): Result<Unit> =
         try {
@@ -790,6 +831,9 @@ class ServicesRepository(
                     "subCategory" to subCategory.trim().take(60),
                     "name" to name.trim().take(120),
                     "description" to description.trim().take(800),
+                    "headOrContactName" to headOrContactName.trim().take(100),
+                    "hoursOrSeason" to hoursOrSeason.trim().take(100),
+                    "extraNote" to extraNote.trim().take(150),
                     "wardNumber" to wardNumber.coerceIn(0, 9),
                     "villageName" to villageName.trim().take(80),
                     "contactPhone" to contactPhone.trim().take(30),
@@ -822,7 +866,9 @@ class ServicesRepository(
         body: String,
         wardNumber: Int,
         eventDate: String,
-        pinned: Boolean
+        pinned: Boolean,
+        venue: String = "",
+        organizerOrContact: String = ""
     ): Result<Unit> {
         val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Unauthenticated"))
         return try {
@@ -838,6 +884,8 @@ class ServicesRepository(
                 "updatedAt" to FieldValue.serverTimestamp()
             )
             if (eventDate.isNotBlank()) payload["eventDate"] = eventDate.trim().take(40)
+            if (venue.isNotBlank()) payload["venue"] = venue.trim().take(150)
+            if (organizerOrContact.isNotBlank()) payload["organizerOrContact"] = organizerOrContact.trim().take(120)
             db.collection("community_notices").document().set(payload).await()
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -856,6 +904,8 @@ class ServicesRepository(
         wardNumber: Int,
         eventDate: String,
         pinned: Boolean,
+        venue: String = "",
+        organizerOrContact: String = "",
         active: Boolean = true
     ): Result<Unit> =
         try {
@@ -866,6 +916,8 @@ class ServicesRepository(
                     "body" to body.trim().take(1500),
                     "wardNumber" to wardNumber.coerceIn(0, 9),
                     "eventDate" to eventDate.trim().take(40),
+                    "venue" to venue.trim().take(150),
+                    "organizerOrContact" to organizerOrContact.trim().take(120),
                     "pinned" to pinned,
                     "active" to active,
                     "updatedAt" to FieldValue.serverTimestamp()

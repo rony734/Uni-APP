@@ -122,7 +122,7 @@ fun ServicesHubScreen(
         ServiceBoxModel(
             id = "emergency",
             title = AppStrings.svcEmergency.get(lang),
-            subtitle = if (lang == AppLang.BN) "অ্যাম্বুলেন্স, হাসপাতাল ও ফায়ার সার্ভিস" else "Ambulance, hospitals & doctors",
+            subtitle = if (lang == AppLang.BN) "অ্যাম্বুলেন্স, ডাক্তার, গুরুত্বপূর্ণ ব্যক্তি ও প্রতিষ্ঠান" else "Ambulance, doctors, key persons & institutes",
             icon = Icons.Filled.LocalHospital,
             route = "services/directory/emergency",
             tone = ServiceTone.ERROR
@@ -130,7 +130,7 @@ fun ServicesHubScreen(
         ServiceBoxModel(
             id = "institutions",
             title = AppStrings.svcInstitutions.get(lang),
-            subtitle = if (lang == AppLang.BN) "স্কুল, কলেজ, মাদ্রাসা ও মসজিদ" else "Schools, colleges & mosques",
+            subtitle = if (lang == AppLang.BN) "স্কুল, মাদ্রাসা, মসজিদ ও ইউনিয়ন অফিস" else "Schools, mosques, clinics & offices",
             icon = Icons.Filled.School,
             route = "services/directory/institutions",
             tone = ServiceTone.PRIMARY
@@ -138,7 +138,7 @@ fun ServicesHubScreen(
         ServiceBoxModel(
             id = "businesses",
             title = AppStrings.svcBusinesses.get(lang),
-            subtitle = if (lang == AppLang.BN) "দোকান, ফার্মেসি ও বাজার তালিকা" else "Local shops, markets & trades",
+            subtitle = if (lang == AppLang.BN) "বাজার, ফার্মেসি, বিকাশ ও দোকান" else "Bazar shops, pharmacies & services",
             icon = Icons.Filled.Business,
             route = "services/directory/businesses",
             tone = ServiceTone.TERTIARY
@@ -146,7 +146,7 @@ fun ServicesHubScreen(
         ServiceBoxModel(
             id = "agriculture",
             title = AppStrings.svcAgriculture.get(lang),
-            subtitle = if (lang == AppLang.BN) "চাষাবাদ, সার ও কৃষি পরামর্শ" else "Crop guidance & farm support",
+            subtitle = if (lang == AppLang.BN) "ফসল, সার-বীজ, সেচ ও প্রাণিসম্পদ" else "Crops, seeds, irrigation & livestock",
             icon = Icons.Filled.Agriculture,
             route = "services/directory/agriculture",
             tone = ServiceTone.SECONDARY
@@ -154,10 +154,10 @@ fun ServicesHubScreen(
         ServiceBoxModel(
             id = "notices",
             title = AppStrings.svcNotices.get(lang),
-            subtitle = if (lang == AppLang.BN) "জরুরি ঘোষণা ও স্থানীয় ইভেন্ট" else "Community updates & events",
+            subtitle = if (lang == AppLang.BN) "জরুরি ঘোষণা, ক্যাম্প ও ইভেন্ট" else "Union alerts, health camps & events",
             icon = Icons.Filled.Campaign,
             route = "services/directory/notices",
-            tone = ServiceTone.SECONDARY
+            tone = ServiceTone.ERROR
         )
     )
 

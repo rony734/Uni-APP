@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Article
+import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
@@ -99,6 +100,20 @@ internal fun AdminDashboardTab(
     ) {
         item {
             AdminRoleHeroCard(lang = lang, session = session)
+        }
+
+        if (session.isOwner) {
+            item {
+                AdminMetricTile(
+                    title = if (lang == AppLang.BN) "সুপার অ্যাডমিন সেবা প্রতিবেদন" else "Super Admin Service Reports",
+                    value = if (lang == AppLang.BN) "রিপোর্ট" else "OPEN",
+                    subtitle = if (lang == AppLang.BN) "রক্তদান, টিউটর/টিউশন, বাজার, অভিযোগ ও ওয়ার্ড ভিত্তিক সম্পূর্ণ বিশ্লেষণ" else "Full status analytics: Blood, Tutor/Tuition, Market, Complaints & Wards",
+                    icon = Icons.Filled.Assessment,
+                    highlight = true,
+                    onClick = { onSelectTab(AdminTab.SERVICE_REPORTS) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
 
         item {
@@ -191,7 +206,12 @@ internal fun AdminDashboardTab(
                 QuickDataManagementCard(
                     lang = lang,
                     session = session,
-                    onNavigateToRoute = onNavigateToRoute
+                    onNavigateToRoute = onNavigateToRoute,
+                    onOpenServiceReports = if (session.isOwner) {
+                        { onSelectTab(AdminTab.SERVICE_REPORTS) }
+                    } else {
+                        null
+                    }
                 )
             }
         }

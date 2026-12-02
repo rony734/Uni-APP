@@ -276,16 +276,70 @@ fun HomeScreen(
             )
             Spacer(Modifier.height(10.dp))
             val quickItems = listOf(
-                QuickServiceItem(AppStrings.svcBlood.get(lang), Icons.Filled.Bloodtype, "services/blood", isAlert = true),
-                QuickServiceItem(AppStrings.svcMarketplace.get(lang), Icons.Filled.Storefront, "services/marketplace"),
-                QuickServiceItem(AppStrings.svcMatrimonial.get(lang), Icons.Filled.Favorite, "services/matrimonial"),
-                QuickServiceItem(AppStrings.svcJobs.get(lang), Icons.Filled.Work, "services/jobs/jobs"),
-                QuickServiceItem(AppStrings.svcEducation.get(lang), Icons.Filled.MenuBook, "services/jobs/education"),
-                QuickServiceItem(AppStrings.svcEmergency.get(lang), Icons.Filled.LocalHospital, "services/directory/emergency", isAlert = true),
-                QuickServiceItem(AppStrings.svcInstitutions.get(lang), Icons.Filled.School, "services/directory/institutions"),
-                QuickServiceItem(AppStrings.svcBusinesses.get(lang), Icons.Filled.Business, "services/directory/businesses"),
-                QuickServiceItem(AppStrings.svcAgriculture.get(lang), Icons.Filled.Agriculture, "services/directory/agriculture"),
-                QuickServiceItem(AppStrings.svcNotices.get(lang), Icons.Filled.Campaign, "services/directory/notices")
+                QuickServiceItem(
+                    label = AppStrings.svcBlood.get(lang),
+                    icon = Icons.Filled.Bloodtype,
+                    route = "services/blood",
+                    tone = QuickServiceTone.ERROR
+                ),
+                QuickServiceItem(
+                    label = AppStrings.svcMarketplace.get(lang),
+                    icon = Icons.Filled.Storefront,
+                    route = "services/marketplace",
+                    tone = QuickServiceTone.TERTIARY
+                ),
+                QuickServiceItem(
+                    label = AppStrings.svcMatrimonial.get(lang),
+                    icon = Icons.Filled.Favorite,
+                    route = "services/matrimonial",
+                    tone = QuickServiceTone.PRIMARY
+                ),
+                QuickServiceItem(
+                    label = AppStrings.svcJobs.get(lang),
+                    icon = Icons.Filled.Work,
+                    route = "services/jobs/jobs",
+                    tone = QuickServiceTone.SECONDARY
+                ),
+                QuickServiceItem(
+                    label = AppStrings.svcEducation.get(lang),
+                    icon = Icons.Filled.MenuBook,
+                    route = "services/jobs/education",
+                    tone = QuickServiceTone.PRIMARY
+                ),
+                QuickServiceItem(
+                    label = AppStrings.svcEmergency.get(lang),
+                    icon = Icons.Filled.LocalHospital,
+                    route = "services/directory/emergency",
+                    tone = QuickServiceTone.ERROR
+                ),
+                QuickServiceItem(
+                    label = AppStrings.svcInstitutions.get(lang),
+                    subtitle = if (lang == AppLang.BN) "স্কুল, মাদ্রাসা ও অফিস" else "Schools, Mosques & Offices",
+                    icon = Icons.Filled.School,
+                    route = "services/directory/institutions",
+                    tone = QuickServiceTone.PRIMARY
+                ),
+                QuickServiceItem(
+                    label = AppStrings.svcBusinesses.get(lang),
+                    subtitle = if (lang == AppLang.BN) "বাজার, দোকান ও সেবা" else "Bazar Shops & Services",
+                    icon = Icons.Filled.Business,
+                    route = "services/directory/businesses",
+                    tone = QuickServiceTone.TERTIARY
+                ),
+                QuickServiceItem(
+                    label = AppStrings.svcAgriculture.get(lang),
+                    subtitle = if (lang == AppLang.BN) "ফসল, বীজ ও প্রাণিসম্পদ" else "Crops, Seeds & Livestock",
+                    icon = Icons.Filled.Agriculture,
+                    route = "services/directory/agriculture",
+                    tone = QuickServiceTone.SECONDARY
+                ),
+                QuickServiceItem(
+                    label = AppStrings.svcNotices.get(lang),
+                    subtitle = if (lang == AppLang.BN) "ঘোষণা, ক্যাম্প ও ইভেন্ট" else "Alerts, Camps & Events",
+                    icon = Icons.Filled.Campaign,
+                    route = "services/directory/notices",
+                    tone = QuickServiceTone.ERROR
+                )
             )
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 quickItems.chunked(2).forEach { pair ->
@@ -294,15 +348,23 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         pair.forEach { item ->
-                            val badgeBg = if (item.isAlert) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer
-                            val badgeTint = if (item.isAlert) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                            val (badgeBg, badgeTint) = when (item.tone) {
+                                QuickServiceTone.PRIMARY -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.primary
+                                QuickServiceTone.SECONDARY -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.secondary
+                                QuickServiceTone.TERTIARY -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.tertiary
+                                QuickServiceTone.ERROR -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.error
+                            }
                             Card(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 68.dp)
+                                    .heightIn(min = 74.dp)
                                     .clickable { onOpenServiceRoute(item.route) },
                                 shape = RoundedCornerShape(16.dp),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = if (item.subtitle.isNotBlank()) badgeTint.copy(alpha = 0.28f)
+                                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                                ),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                             ) {
                                 Row(
@@ -312,7 +374,7 @@ fun HomeScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Surface(
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         color = badgeBg
                                     ) {
                                         Icon(
@@ -323,13 +385,24 @@ fun HomeScreen(
                                         )
                                     }
                                     Spacer(Modifier.width(10.dp))
-                                    Text(
-                                        text = item.label,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = item.label,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        if (item.subtitle.isNotBlank()) {
+                                            Text(
+                                                text = item.subtitle,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = badgeTint,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -451,11 +524,19 @@ fun HomeScreen(
     }
 }
 
+private enum class QuickServiceTone {
+    PRIMARY,
+    SECONDARY,
+    TERTIARY,
+    ERROR
+}
+
 private data class QuickServiceItem(
     val label: String,
     val icon: ImageVector,
     val route: String,
-    val isAlert: Boolean = false
+    val subtitle: String = "",
+    val tone: QuickServiceTone = QuickServiceTone.PRIMARY
 )
 
 @Composable
